@@ -247,7 +247,7 @@
           "Runtime": "cloudfront-js-2.0",
           "Comment": "Directory routes to index.html; extensionless paths 301 to the slash form, keeping the query"
         },
-        "FunctionCode": "function handler(event) {\n  var request = event.request;\n  var uri = request.uri;\n  if (uri.endsWith('/')) request.uri = uri + 'index.html';\n  else if (uri.split('/').pop().indexOf('.') === -1) {\n    var query = Object.keys(request.querystring).map(function (k) {\n      var v = request.querystring[k];\n      return v.multiValue ? v.multiValue.map(function (m) { return k + '=' + m.value; }).join('&') : k + '=' + v.value;\n    }).join('&');\n    return { statusCode: 301, statusDescription: 'Moved Permanently', headers: { location: { value: uri + '/' + (query ? '?' + query : '') } } };\n  }\n  return request;\n}\n"
+        "FunctionCode": "function handler(event) {\n  var request = event.request;\n  var uri = request.uri;\n  if (uri.endsWith('/')) request.uri = uri + 'index.html';\n  else if (uri.split('/').pop().indexOf('.') === -1) {\n    var query = Object.keys(request.querystring).map(function (k) {\n      var v = request.querystring[k];\n      return v.multiValue ? v.multiValue.map(function (m) { return k + '=' + m.value; }).join('&') : k + '=' + v.value;\n    }).join('&');\n    return { statusCode: 301, statusDescription: 'Moved Permanently', headers: { location: { value: uri.replace(/^[\\/\\\\]+/, '/') + '/' + (query ? '?' + query : '') } } };\n  }\n  return request;\n}\n"
       }
     },
     "Distribution": {

@@ -193,3 +193,26 @@ test("only main of this repository can assume the deployment role", () => {
     "deploys never delete published files",
   );
 });
+
+test("the edge function's redirect stays on this site", () => {
+  const handler = new Function(
+    `${resources.ViewerRequestFunction.Properties.FunctionCode}; return handler;`,
+  )();
+  const ask = (uri: string, querystring = {}) =>
+    handler({ request: { uri, querystring } });
+  assert.equal(ask("/kit").headers.location.value, "/kit/");
+  assert.equal(
+    ask("/kit", { a: { value: "1" } }).headers.location.value,
+    "/kit/?a=1",
+  );
+  // "//host/x" and "/\host/x" in a Location header send a browser to host.
+  assert.equal(
+    ask("//example.com/x").headers.location.value,
+    "/example.com/x/",
+  );
+  assert.equal(
+    ask("/\\example.com/x").headers.location.value,
+    "/example.com/x/",
+  );
+  assert.equal(ask("/kit/").uri, "/kit/index.html");
+});
