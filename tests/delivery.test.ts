@@ -135,6 +135,11 @@ test("the distribution stays embeddable and shareable across origins", () => {
     undefined,
     "no X-Frame-Options: /embed/ is framed by design",
   );
+  const policy: string =
+    headers.SecurityHeadersConfig.ContentSecurityPolicy.ContentSecurityPolicy;
+  assert.match(policy, /^default-src 'none';/);
+  assert.doesNotMatch(policy, /frame-ancestors/, "/embed/ is framed by design");
+  assert.doesNotMatch(policy, /script-src[^;]*'unsafe-(inline|eval)'/);
   assert.deepEqual(headers.CorsConfig.AccessControlAllowOrigins.Items, ["*"]);
   const config = resources.Distribution.Properties.DistributionConfig;
   assert.deepEqual(config.Aliases, ["thingy.thingelstad.xyz"]);

@@ -273,6 +273,13 @@ What the edge promises, each held by `tests/delivery.test.ts`:
 - No `X-Frame-Options`: `/embed/` is framed on other sites by design.
 - `Access-Control-Allow-Origin: *` and `Cross-Origin-Resource-Policy: cross-origin`
   on every response, so other sites can load `thingy.js` and the character files.
+- A Content-Security-Policy (2026-12-24) on the site's own pages: its own
+  files, Tinylytics, WebAssembly for the model decoder, and each inline script
+  by its hash. It sets no `frame-ancestors`, so `/embed/` is still framed
+  anywhere, and it does not bind a page on another site that loads `thingy.js`.
+  `npm run validate:site` fails when a built page has an inline script the
+  policy does not name: add the hash it prints and run `npm run infra:apply`
+  before the page merges.
 - Missing paths return a real 404 with `404.html`, never an SPA fallback.
 - Caching (`tools/delivery-plan.mjs`): hashed `assets/` and `voice/` a year,
   immutable;
