@@ -904,3 +904,113 @@ test("he appears only when the model is ready, and the still comes back if it ca
     ),
   ).toBe("contain");
 });
+
+test("going back to the scene on show while another loads brings him back", async ({
+  page,
+}) => {
+  await page.goto("/?life=off");
+  const character = page.locator("#main-thingy");
+  await expect(character).toHaveAttribute("data-ready", "", { timeout: 30000 });
+  await expect(character).toHaveAttribute("data-shown", "");
+  const was = (await character.getAttribute("scene"))!;
+  const other = was === "kitchen" ? "workshop" : "kitchen";
+  let release = () => {};
+  const held = new Promise<void>((resolve) => (release = resolve));
+  const asked = page.waitForRequest(`**/${other}.glb`);
+  await page.route(`**/${other}.glb`, async (route) => {
+    await held;
+    await route.continue();
+  });
+  await character.evaluate(
+    (el, scene) => el.setAttribute("scene", scene),
+    other,
+  );
+  await asked;
+  await expect(character).not.toHaveAttribute("data-ready");
+  await expect(character.locator("canvas")).toBeHidden();
+  // The other scene is still on its way when the first is asked for again.
+  await character.evaluate((el, scene) => el.setAttribute("scene", scene), was);
+  await expect(character).toHaveAttribute("data-ready", "");
+  await expect(character).toHaveAttribute("data-shown", "");
+  await expect(character.locator("canvas")).toBeVisible();
+  await expect(character.locator(".status")).toBeHidden();
+  // The late model is dropped rather than drawn over the scene he is in.
+  const arrived = page.waitForResponse(`**/${other}.glb`);
+  release();
+  await (await arrived).finished();
+  await expect(character).toHaveAttribute("data-ready", "");
+  await expect(character).toHaveAttribute("scene", was);
+  await expect(character.locator("canvas")).toBeVisible();
+});
+
+test("going back to the scene on show after another fails to load brings him back", async ({
+  page,
+}) => {
+  await page.goto("/?life=off");
+  const character = page.locator("#main-thingy");
+  await expect(character).toHaveAttribute("data-ready", "", { timeout: 30000 });
+  const was = (await character.getAttribute("scene"))!;
+  const other = was === "kitchen" ? "workshop" : "kitchen";
+  await page.route(`**/${other}.glb`, (route) => route.abort());
+  await character.evaluate(
+    (el, scene) => el.setAttribute("scene", scene),
+    other,
+  );
+  await expect(character).toHaveAttribute("data-fallback", "", {
+    timeout: 30000,
+  });
+  await expect(character.locator(".status")).toHaveText(/could not load/);
+  await expect(character.locator("canvas")).toBeHidden();
+  await character.evaluate((el, scene) => el.setAttribute("scene", scene), was);
+  await expect(character).toHaveAttribute("data-ready", "");
+  await expect(character).not.toHaveAttribute("data-fallback");
+  await expect(character).toHaveAttribute("data-shown", "");
+  await expect(character.locator("canvas")).toBeVisible();
+  await expect(character.locator(".status")).toBeHidden();
+});
+
+test("without WebGL a change of scene or pose still changes the still and its label", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    const real = HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext = function (
+      this: HTMLCanvasElement,
+      kind: string,
+      ...rest: unknown[]
+    ) {
+      if (kind.startsWith("webgl")) return null;
+      return (real as (...args: unknown[]) => unknown).call(
+        this,
+        kind,
+        ...rest,
+      );
+    } as typeof real;
+  });
+  await page.goto("/?life=off");
+  const character = page.locator("#main-thingy");
+  await expect(character).toHaveAttribute("data-fallback", "", {
+    timeout: 30000,
+  });
+  const still = () =>
+    character.evaluate((el) =>
+      el.shadowRoot!.querySelector("img")!.getAttribute("src"),
+    );
+  await character.evaluate((el) => {
+    el.setAttribute("scene", "kitchen");
+    el.setAttribute("pose", "present");
+  });
+  await expect.poll(still).toContain("/poses/kitchen-present.webp");
+  await expect(character).toHaveAttribute("aria-label", /^Thingy, Kitchen, /);
+  await character.evaluate((el) => el.setAttribute("scene", "library"));
+  await expect.poll(still).toContain("/poses/library-present.webp");
+  await expect(character).toHaveAttribute("aria-label", /^Thingy, Library, /);
+  // Library has a still for each pose.
+  await character.evaluate((el) => el.setAttribute("pose", "hello"));
+  await expect.poll(still).toContain("/poses/library-hello.webp");
+  await expect(character).toHaveAttribute(
+    "aria-label",
+    "Thingy, Library, Hello",
+  );
+  await expect(character).toHaveAttribute("data-fallback", "");
+});
