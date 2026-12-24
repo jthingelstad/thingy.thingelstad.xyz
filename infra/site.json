@@ -212,6 +212,10 @@
             "OriginOverride": true
           },
           "SecurityHeadersConfig": {
+            "ContentSecurityPolicy": {
+              "ContentSecurityPolicy": "default-src 'none'; script-src 'self' 'wasm-unsafe-eval' https://tinylytics.app 'sha256-i0WtWSy5cj3qzv84o4IT5OOeed7HqHySJF/FheMnx14=' 'sha256-J3AV/PmxpmQodhiCliuUM5QSOMO9uvOXbAcg42Lhw1A='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; media-src 'self' blob:; connect-src 'self' blob: data: https://tinylytics.app; worker-src 'self' blob:; manifest-src 'self'; base-uri 'none'; form-action 'none'",
+              "Override": true
+            },
             "ContentTypeOptions": {
               "Override": true
             },
