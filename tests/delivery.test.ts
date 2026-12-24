@@ -165,12 +165,12 @@ test("the site stack owns its DNS names in the thingelstad.xyz zone", () => {
   }
 });
 
-test("access logs keep 14 days and never record client IPs or query strings", () => {
+test("access logs keep 731 days and never record client IPs or query strings", () => {
   assert.equal(
     resources.AccessLogGroup.Properties.LogGroupName,
     "/thingy-xyz/web-access",
   );
-  assert.equal(resources.AccessLogGroup.Properties.RetentionInDays, 14);
+  assert.equal(resources.AccessLogGroup.Properties.RetentionInDays, 731);
   const fields = resources.AccessLogDelivery.Properties.RecordFields;
   for (const field of ["c-ip", "cs-uri-query", "cs(Cookie)", "cs(Referer)"])
     assert.ok(!fields.includes(field), field);

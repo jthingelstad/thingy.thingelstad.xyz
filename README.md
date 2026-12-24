@@ -238,7 +238,7 @@ S3 and CloudFront in Jamie's AWS account (`<account>`, us-east-1), defined in
   certificate, validated through its own record in the thingelstad.xyz Route 53
   zone; the distribution; the A and AAAA alias records for the hostname; the
   viewer-request function (`/x/` serves `/x/index.html`, `/x` redirects to `/x/`);
-  the access log `/thingy-xyz/web-access` (14 days, no client IP, no query string);
+  the access log `/thingy-xyz/web-access` (731 days, no client IP, no query string);
   no CloudWatch alarm (the 5xx alarm was retired 2026-11-03); and the
   CNAME Bing Webmaster Tools verifies the site by. This stack owns the site's DNS
   names: they are not in projects-sysadmin's zone stack.
