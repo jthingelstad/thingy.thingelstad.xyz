@@ -15,7 +15,7 @@ from PIL import Image
 VERSION = 'v0.13'
 NAME = f'Thingy-librarian-180mm-{VERSION}'
 SITE = Path(__file__).resolve().parents[1]
-ART = Path(sys.argv[1]) if len(sys.argv) > 1 else SITE.parent / 'thingelstad.com' / 'thingy-character'
+ART = Path(sys.argv[1]) if len(sys.argv) > 1 else SITE.parent / 'thingy-character'
 OUT = SITE / 'public' / 'print' / VERSION
 OUT.mkdir(parents=True, exist_ok=True)
 
