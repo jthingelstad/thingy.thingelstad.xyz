@@ -46,6 +46,8 @@ canvas:focus-visible{outline:2px solid var(--thingy-character-focus,#23533b);out
 @media(prefers-reduced-motion:reduce){img{transition:none}:host([reveal="ready"]) canvas{transform:none}:host([reveal="ready"][data-shown]) canvas{transition:none}}
 `;
 
+const LOADING = "Getting Thingy ready…";
+
 function dispose(root: THREE.Object3D): void {
   const geometries = new Set<THREE.BufferGeometry>();
   const materials = new Set<THREE.Material>();
@@ -225,7 +227,7 @@ export class ThingyCharacter extends HTMLElement {
 
   connectedCallback(): void {
     this.#abort = new AbortController();
-    this.#root.innerHTML = `<style>${styles}</style><div class="frame"></div><img alt="" decoding="async"><span class="status" role="status">Getting Thingy ready…</span><span class="sr">Drag to turn Thingy. Use arrow keys to rotate, plus and minus to zoom.</span>`;
+    this.#root.innerHTML = `<style>${styles}</style><div class="frame"></div><img alt="" decoding="async"><span class="status" role="status">${LOADING}</span><span class="sr">Drag to turn Thingy. Use arrow keys to rotate, plus and minus to zoom.</span>`;
     this.setAttribute("role", "group");
     this.#updatePoster();
     this.#initialize();
@@ -237,8 +239,10 @@ export class ThingyCharacter extends HTMLElement {
     after: string | null,
   ): void {
     if (before === after) return;
-    if (!this.isConnected || !this.#renderer) return;
+    if (!this.isConnected) return;
+    // The still and the label are all there is of him where the 3D view can't start.
     this.#updatePoster();
+    if (!this.#renderer) return;
     if (name === "scene" || name === "asset-base" || name === "version")
       void this.#load();
     else if (name === "light") this.#setLight();
@@ -616,13 +620,24 @@ export class ThingyCharacter extends HTMLElement {
       selected === this.#currentScene &&
       version === this.#currentVersion &&
       this.#model
-    )
+    ) {
+      // Back to the scene already drawn while another was loading, or after it
+      // failed: that load is dropped, so nothing else will bring him back.
+      if (
+        !this.hasAttribute("data-ready") &&
+        !this.#renderer?.getContext().isContextLost()
+      ) {
+        this.removeAttribute("data-fallback");
+        this.#status(LOADING);
+        this.#ready(selected);
+      }
       return;
+    }
     this.removeAttribute("data-ready");
     this.removeAttribute("data-shown");
     this.removeAttribute("data-fallback");
     if (this.#renderer) this.#renderer.domElement.style.visibility = "hidden";
-    this.#status("Getting Thingy ready…");
+    this.#status(LOADING);
     try {
       const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
       const gltf: GLTF = await loader.loadAsync(
@@ -676,18 +691,7 @@ export class ThingyCharacter extends HTMLElement {
       this.#setLight();
       this.#setFace();
       this.#scheduleBlink();
-      if (this.#renderer)
-        this.#renderer.domElement.style.visibility = "visible";
-      this.setAttribute("data-ready", "");
-      this.#toReveal = true;
-      this.#dirty = true;
-      this.dispatchEvent(
-        new CustomEvent("thingy-ready", {
-          detail: { scene: selected },
-          bubbles: true,
-          composed: true,
-        }),
-      );
+      this.#ready(selected);
     } catch {
       if (generation !== this.#generation) return;
       this.setAttribute("data-fallback", "");
@@ -696,6 +700,21 @@ export class ThingyCharacter extends HTMLElement {
         new CustomEvent("thingy-fallback", { bubbles: true, composed: true }),
       );
     }
+  }
+
+  /** The model in memory is the scene asked for: show it and say so. */
+  #ready(scene: SceneKey): void {
+    if (this.#renderer) this.#renderer.domElement.style.visibility = "visible";
+    this.setAttribute("data-ready", "");
+    this.#toReveal = true;
+    this.#dirty = true;
+    this.dispatchEvent(
+      new CustomEvent("thingy-ready", {
+        detail: { scene },
+        bubbles: true,
+        composed: true,
+      }),
+    );
   }
 
   #setPose(): void {
